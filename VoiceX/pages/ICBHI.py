@@ -1,37 +1,28 @@
-import streamlit as st
-import numpy as np
+import gc
+import threading
+from collections import deque
+
+import av
 import librosa
-import pickle
-import io
-import tempfile
-import os
-import time
-import warnings
-import pandas as pd
-import plotly.graph_objects as go
-from audio_recorder_streamlit import audio_recorder
-import soundfile as sf
-import noisereduce as nr
-from datetime import datetime
-import sklearn  # Fixed: was missing space
-from streamlit_webrtc import webrtc_streamer, AudioProcessorBase
-import plotly.express as px
-from PIL import Image
+import numpy as np
+import streamlit as st
 import torch
 import torch.nn as nn
 import torchvision.models as models
 import torchvision.transforms as transforms
-import threading
-from collections import deque
-import gc
+from PIL import Image
+from streamlit_webrtc import AudioProcessorBase, webrtc_streamer
+
+from paths import MODELS_DIR
+
 st.title("Breath Sound Classification")
 st.write("Record your breath sound to get a classification.")
 
-# Constants for Mel spectrogram generation
-SR = 16000  # Reduced from 22050 for faster processing
-N_MELS = 64  # Reduced from 128
-N_FFT = 1024  # Reduced from 2048
-HOP = 256   # Reduced from 512
+# These values have not been verified against the ones used to train best_model.pth.
+SR = 16000
+N_MELS = 64
+N_FFT = 1024
+HOP = 256
 FMIN, FMAX = 20, 8000
 IMG_SIZE = (224, 224)
 
@@ -46,25 +37,14 @@ def load_model():
     
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     
-    try:
-        model.load_state_dict(torch.load("/workspaces/Projects/VoiceX/Models/best_model.pth", map_location=device))
-        model.to(device)
-        model.eval()
-        
-        # Optimize model for inference
-        if hasattr(torch.jit, 'script'):
-            try:
-                model = torch.jit.script(model)
-            except:
-                pass  # Fall back to regular model if scripting fails
-                
-        return model, device
-    except FileNotFoundError:
-        st.error("Error: Model file 'best_model.pth' not found.")
-        return None, device
-    except Exception as e:
-        st.error(f"Error loading model: {e}")
-        return None, device
+    weights = MODELS_DIR / "best_model.pth"
+    if not weights.exists():
+        st.error(f"Model file not found: {weights}")
+        st.stop()
+    model.load_state_dict(torch.load(weights, map_location=device, weights_only=True))
+    model.to(device)
+    model.eval()
+    return model, device
 
 @st.cache_resource
 def get_transforms():
@@ -75,13 +55,6 @@ def get_transforms():
         transforms.ToTensor(),
         transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])
     ])
-
-# Optimized mel spectrogram function
-@st.cache_data
-def mel_spectrogram_cached(y_hash, sr):
-    """Cached mel spectrogram generation"""
-    # This won't actually cache due to array input, but shows the pattern
-    pass
 
 def mel_spectrogram_optimized(y, sr):
     """Optimized Mel spectrogram generation"""
@@ -115,19 +88,17 @@ class OptimizedAudioRecorder(AudioProcessorBase):
         self.spectrogram_image = None
         self.prediction = None
         self.lock = threading.Lock()
+        self.resampler = av.AudioResampler(format="s16", layout="mono", rate=SR)
         
     def recv(self, frame):
         """Efficiently append audio frames"""
         with self.lock:
-            audio_chunk = frame.to_ndarray().flatten()
-            self.audio_buffer.extend(audio_chunk)
+            for resampled in self.resampler.resample(frame):
+                self.audio_buffer.extend(resampled.to_ndarray().flatten())
         return frame
 
     def process_audio_and_generate_spectrogram(self):
         """Optimized audio processing"""
-        if model is None:
-            return "Model not loaded. Cannot make prediction.", None
-            
         with self.lock:
             if len(self.audio_buffer) == 0:
                 return "No audio recorded. Please record for 2-3 seconds and try again.", None
@@ -224,6 +195,8 @@ ctx = webrtc_streamer(
 )
 
 # Streamlined UI
+st.warning("Research demonstration only. Preprocessing has not been verified against the training data.")
+
 col1, col2 = st.columns([2, 1])
 
 with col1:
@@ -256,7 +229,6 @@ with st.expander("Performance Tips"):
     - **GPU Acceleration**: Using CUDA if available
     - **Reduced Resolution**: Optimized spectrogram parameters
     - **Memory Management**: Efficient buffering and cleanup
-    - **Model Optimization**: JIT compilation when possible
     - **Vectorized Operations**: NumPy optimizations throughout
     """)
 
