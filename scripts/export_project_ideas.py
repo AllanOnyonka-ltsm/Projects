@@ -65,12 +65,21 @@ def normalize_language(value: str) -> str:
     return LANGUAGE_ALIASES.get(normalized, normalized)
 
 
+def rust_string_literal(value: str) -> str:
+    escapes = {"\\": "\\\\", '"': '\\"', "\n": "\\n", "\r": "\\r", "\t": "\\t"}
+    body = "".join(
+        escapes.get(char) or (char if char.isprintable() else f"\\u{{{ord(char):x}}}")
+        for char in value
+    )
+    return f'"{body}"'
+
+
 def starter_code(title: str, language: str, description: str) -> str:
     todo_text = f"TODO: implement {description}"
-    todo_quoted = json.dumps(todo_text)
+    todo_quoted = json.dumps(todo_text, ensure_ascii=False)
     if language == "python":
         return (
-            f'"""Starter code for: {title}"""\n\n'
+            f"{f'Starter code for: {title}'!r}\n\n"
             "def main() -> None:\n"
             f"    print({todo_quoted})\n\n"
             'if __name__ == "__main__":\n'
@@ -95,16 +104,17 @@ def starter_code(title: str, language: str, description: str) -> str:
             "}\n"
         )
     if language == "rust":
-        return f"fn main() {{\n    println!({todo_quoted});\n}}\n"
+        literal = rust_string_literal(todo_text)
+        return f'fn main() {{\n    println!("{{}}", {literal});\n}}\n'
     return f"Starter template for {title}\nTODO: implement {description}\n"
 
 
-def iter_markdown_files(source: Path) -> Iterable[Path]:
+def iter_markdown_files(source: Path, output_root: Path) -> Iterable[Path]:
     if source.is_file() and source.suffix.lower() == ".md":
         yield source
         return
     for path in source.rglob("*.md"):
-        if path.is_file():
+        if path.is_file() and not path.resolve().is_relative_to(output_root):
             yield path
 
 
@@ -122,7 +132,7 @@ def unique_destination(output_root: Path, slug: str) -> Path:
     )
 
 
-def export_idea(md_file: Path, output_root: Path, overwrite: bool) -> Path:
+def export_idea(md_file: Path, output_root: Path, overwrite: bool, written: set[Path]) -> Path:
     raw = md_file.read_text(encoding="utf-8")
     metadata, content = parse_frontmatter(raw)
     title = metadata.get("title") or extract_title(content)
@@ -130,9 +140,10 @@ def export_idea(md_file: Path, output_root: Path, overwrite: bool) -> Path:
     description = metadata.get("description") or title
     base_slug = slugify(title)
     destination = output_root / base_slug
-    if destination.exists() and not overwrite:
+    if destination in written or (destination.exists() and not overwrite):
         destination = unique_destination(output_root, base_slug)
 
+    written.add(destination)
     destination.mkdir(parents=True, exist_ok=True)
     starter_name = STARTER_FILES.get(language, "starter.txt")
     starter_path = destination / starter_name
@@ -188,9 +199,9 @@ def main() -> None:
         raise FileNotFoundError(f"Source path does not exist: {source}")
 
     output.mkdir(parents=True, exist_ok=True)
-    exported = []
-    for md_file in iter_markdown_files(source):
-        exported.append(export_idea(md_file, output, overwrite=args.overwrite))
+    written: set[Path] = set()
+    md_files = list(iter_markdown_files(source, output))
+    exported = [export_idea(md_file, output, args.overwrite, written) for md_file in md_files]
 
     if not exported:
         print(f"No markdown files found in: {source}")

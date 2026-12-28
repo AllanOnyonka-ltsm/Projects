@@ -1,29 +1,5 @@
 import streamlit as st
-import numpy as np
-import librosa
-import pickle
-import io
-import tempfile
-import os
-import time
-import warnings
-import pandas as pd
-import plotly.graph_objects as go
-from audio_recorder_streamlit import audio_recorder
-import soundfile as sf
-import noisereduce as nr
-from datetime import datetime
-import sklearn  # Fixed: was missing space
-from streamlit_webrtc import webrtc_streamer, AudioProcessorBase
-import plotly.express as px
-from PIL import Image
-import torch
-import torch.nn as nn
-import torchvision.models as models
-import torchvision.transforms as transforms
-import threading
-from collections import deque
-import gc
+
 # Set page config
 st.set_page_config(
     page_title="Voice Pathology Detection System",
@@ -148,34 +124,9 @@ def main():
     st.markdown("<h1 class='main-header'>Voice Feature Analysis for Early Pathology Detection</h1>", unsafe_allow_html=True)
     st.markdown("""
     <p style="text-align: center; font-size: 1.2rem; color: #34495e; margin-bottom: 2rem;">
-        AI-powered voice analysis for early detection of neurological and respiratory diseases.
+        Research demonstration of voice and breath-sound analysis. Not a diagnostic tool.
     </p>
     """, unsafe_allow_html=True)
-
-    col1, col2, col3 = st.columns([1, 2, 1])
-    with col2:
-        st.image("https://via.placeholder.com/800x200?text=Voice+Analysis+Dashboard", use_column_width=True)
-
-    # Key Stats - Simplified
-    st.markdown("""
-    <div class="highlight-box">
-        <div style="display: flex; justify-content: center; gap: 2.5rem; flex-wrap: wrap;">
-            <div>
-                <h2 style="color: #27ae60; margin: 0;">85–95%</h2>
-                <p style="margin: 0.25rem 0; font-weight: 500;">Detection Accuracy</p>
-            </div>
-            <div>
-                <h2 style="color: #3498db; margin: 0;">5–10 yrs</h2>
-                <p style="margin: 0.25rem 0; font-weight: 500;">Earlier Diagnosis</p>
-            </div>
-            <div>
-                <h2 style="color: #f39c12; margin: 0;">Remote</h2>
-                <p style="margin: 0.25rem 0; font-weight: 500;">Non-Invasive Screening</p>
-            </div>
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
-
 
     # --------------------------
     # Why Early Detection Matters
@@ -186,7 +137,7 @@ def main():
     <div class="benefit-grid">
         <div class="benefit-item">
             <h3>Earlier Intervention</h3>
-            <p>Voice changes can appear <strong>5–10 years</strong> before clinical symptoms:</p>
+            <p>Potential goals of voice-based screening research:</p>
             <ul>
                 <li>Preventive treatments to slow progression</li>
                 <li>Preserve quality of life</li>
@@ -270,7 +221,7 @@ def main():
                 "Speech timing: Pause patterns",
                 "Spectral analysis: Vocal tract changes"
             ],
-            "note": "Voice changes appear 18–24 months before visible symptoms."
+            "note": "Speech changes can accompany early disease."
         },
         {
             "class": "parkinsons",
@@ -330,76 +281,16 @@ def main():
 
 
     # --------------------------
-    # Research Evidence
+    # Current Status
     # --------------------------
-    st.markdown("<h2 class='sub-header'>Scientific Evidence</h2>", unsafe_allow_html=True)
+    st.markdown("<h2 class='sub-header'>Current Status</h2>", unsafe_allow_html=True)
+    st.markdown("""
+    - **ALS:** a random forest on 10 acoustic features; feature extraction is not validated.
+    - **Respiratory:** a ResNet-18 on mel spectrograms; preprocessing is not verified.
+    - **Parkinson's:** unavailable, because the model's input columns are not recorded.
 
-    research_data = {
-        'Study': ['Tsanas et al. (2012)', 'Rusz et al. (2013)', 'Godino-Llorente et al. (2006)',
-                  'Verde et al. (2019)', 'Little et al. (2009)', 'Arora et al. (2014)'],
-        'Pathology': ['Parkinson’s', 'Parkinson’s', 'Voice Disorders', 'ALS', 'Parkinson’s', 'Parkinson’s'],
-        'Accuracy (%)': [99.5, 92.3, 94.6, 89.7, 86.8, 98.5],
-        'Sample Size': [263, 84, 668, 64, 23, 50],
-        'Innovation': ['Dysphonia measures', 'Prosodic analysis', 'Spectral features',
-                       'Articulation timing', 'Sustained vowels', 'Mobile app detection']
-    }
-
-    df = pd.DataFrame(research_data)
-    st.dataframe(df, use_container_width=True)
-
-    fig = px.scatter(
-        df,
-        x='Sample Size',
-        y='Accuracy (%)',
-        size='Accuracy (%)',
-        color='Pathology',
-        hover_name='Study',
-        hover_data={'Innovation': True, 'Sample Size': True},
-        title='Voice Pathology Detection: Accuracy vs. Sample Size',
-        labels={'Sample Size': 'Sample Size (Participants)', 'Accuracy (%)': 'Detection Accuracy (%)'},
-        log_x=True,
-        height=500
-    )
-    fig.update_layout(title_x=0, font=dict(size=11))
-    st.plotly_chart(fig, use_container_width=True)
-
-
-    # --------------------------
-    # Technology Overview
-    # --------------------------
-    st.markdown("<h2 class='sub-header'>Technology Overview</h2>", unsafe_allow_html=True)
-
-    col1, col2 = st.columns(2)
-
-    with col1:
-        st.markdown("""
-        <div class="card">
-            <h3>Voice Signal Processing</h3>
-            <ol>
-                <li><strong>Audio Acquisition:</strong> 16kHz+ recording</li>
-                <li><strong>Preprocessing:</strong> Noise reduction, normalization</li>
-                <li><strong>Feature Extraction:</strong> 200+ acoustic parameters</li>
-                <li><strong>Selection:</strong> Disease-specific biomarkers</li>
-                <li><strong>Classification:</strong> ML for detection</li>
-                <li><strong>Reporting:</strong> Clinician-friendly insights</li>
-            </ol>
-        </div>
-        """, unsafe_allow_html=True)
-
-    with col2:
-        st.markdown("""
-        <div class="card">
-            <h3>Machine Learning Approach</h3>
-            <ul>
-                <li><strong>Deep Learning:</strong> CNNs, LSTMs for temporal patterns</li>
-                <li><strong>Ensemble Models:</strong> Random Forest, XGBoost</li>
-                <li><strong>Feature Engineering:</strong> Domain-guided selection</li>
-                <li><strong>Cross-Validation:</strong> Rigorous testing</li>
-                <li><strong>Interpretability:</strong> SHAP, feature importance</li>
-                <li><strong>Deployment:</strong> Real-time on edge devices</li>
-            </ul>
-        </div>
-        """, unsafe_allow_html=True)
+    This repository contains no evaluation of these models, so no accuracy is reported.
+    """)
 
 
     # --------------------------
@@ -435,7 +326,7 @@ def main():
 
     st.markdown("""
     <div style="text-align: center; margin-top: 2rem; color: #7f8c8d; font-size: 0.9rem;">
-        © 2025 Voice Pathology Detection System | For research and clinical support
+        © 2025 Voice Pathology Detection System | For research use only
     </div>
     """, unsafe_allow_html=True)
 
