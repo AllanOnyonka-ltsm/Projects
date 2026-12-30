@@ -4,7 +4,7 @@ Thin index repository pointing to canonical standalone project repositories, plu
 
 ## Scope Notice
 
-This repository is maintained strictly as an index and personal utility script. Nothing in this repository is a clinical, financial, or production decision tool. The duplicate `VoiceX/` copy and Minsk2020 CSV previously stored here were removed in favor of the canonical `VoiceX` repository.
+This repository is maintained strictly as an index and personal utility script. Nothing in this repository is a clinical, financial, or production decision tool. The duplicate `VoiceX/` copy, `Minsk2020_ALS_dataset.csv`, `tests/test_als_features.py`, and stale VoiceX `.devcontainer/devcontainer.json` were removed in favor of the canonical `VoiceX` repository. Legacy unexecuted notebooks (`FinAccess2024_Final_Notebook.ipynb`, `Model_Models_For_Deployment.ipynb`, `Reverse_Engineer_Model.ipynb`) and `solutions/` remain in the tree as unmaintained historical artifacts.
 
 ## Canonical Repositories
 
