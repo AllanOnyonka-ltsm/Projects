@@ -1,39 +1,31 @@
-# Projects Repository
+# Project Index
 
-This repository contains experimental projects and solution workspaces.
+Thin index repository pointing to canonical standalone project repositories, plus a small markdown idea-exporter script (`scripts/export_project_ideas.py`).
 
-## New: project idea exporter
+## Scope Notice
 
-Use `scripts/export_project_ideas.py` to import project ideas from Obsidian or any markdown-based agent workflow.
+This repository is maintained strictly as an index and personal utility script. Nothing in this repository is a clinical, financial, or production decision tool. The duplicate `VoiceX/` copy and Minsk2020 CSV previously stored here were removed in favor of the canonical `VoiceX` repository.
 
-The script reads markdown files and creates one folder per idea with:
+## Canonical Repositories
 
-- `idea.md` (original markdown)
-- `README.md` (normalized project brief)
-- language-specific starter code (`main.py`, `index.js`, `index.ts`, `main.go`, `main.rs`, or `starter.txt`)
+| Repository | Status | Notes |
+|---|---|---|
+| [kenya-price-forecaster-v2](https://github.com/AllanOnyonka-ltsm/kenya-price-forecaster-v2) | Public (active prototype) | Kenyan crop price forecasting API and static demo (`naive_last` baseline) |
+| [AI-Obsidian-Flow](https://github.com/AllanOnyonka-ltsm/AI-Obsidian-Flow) | Public (active utility) | AI chat export to Obsidian vault converter and MCP server |
+| [datasprint-finaccess-2024](https://github.com/AllanOnyonka-ltsm/datasprint-finaccess-2024) | Public (archived) | DataPals FinAccess 2024 hackathon submission (~0.49 F1 clean baseline, retrospective single-wave) |
+| [kenya-economic-graph](https://github.com/AllanOnyonka-ltsm/kenya-economic-graph) | Public (research prototype) | Knowledge graph of 20 Kenyan entities; synthetic-price scores withdrawn |
+| [wildfire-firms-watch](https://github.com/AllanOnyonka-ltsm/wildfire-firms-watch) | Public (gated prototype) | NASA FIRMS hotspot watcher (`rev-b/firms_watch.py`) |
+| [smart-phage-greenhouse](https://github.com/AllanOnyonka-ltsm/smart-phage-greenhouse) | Public (planning docs) | Design docs and BOM for benchtop soil-monitoring greenhouse (firmware pending) |
+| [VoiceX](https://github.com/AllanOnyonka-ltsm/VoiceX) | Public (gated prototype) | Canonical repository for TBscreen offline evaluation harness and Rust CLI stub |
 
-## Usage
+## Project Idea Exporter
+
+Use `scripts/export_project_ideas.py` to convert markdown idea briefs into starter folders:
 
 ```bash
 python scripts/export_project_ideas.py \
-  --source /path/to/obsidian-export-or-md-folder \
+  --source /path/to/markdown-folder \
   --output project_ideas
 ```
 
 Add `--overwrite` to reuse existing generated folders.
-
-## Expected markdown format
-
-The importer supports plain markdown and optional frontmatter:
-
-```md
----
-title: Voice Symptom Tracker
-language: python
-description: Build an MVP that records voice and predicts risk level
----
-
-# Voice Symptom Tracker
-
-Idea details from Obsidian or an agent-generated brief.
-```
